@@ -73,7 +73,7 @@ generateLinkBtn.addEventListener("click", async () => {
   generateLinkBtn.textContent = "Generando en servidor...";
 
   try {
-    const res = await fetch("/api/create", {
+    const res = await fetch("/api/create.js", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ participants: draftNames })
@@ -238,7 +238,7 @@ pickForm.addEventListener("submit", async (e) => {
   }
 
   try {
-    const res = await fetch("/api/reveal", {
+    const res = await fetch("/api/reveal.js", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
