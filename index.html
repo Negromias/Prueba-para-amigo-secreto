@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Secreto — Enlace y Sorteo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Amigo Secreto</h1>
+    <p class="subtitle">
+      Agrega los nombres del grupo, genera el enlace compartible y deja que cada persona vea su asignación.
+    </p>
+
+    <!-- MODO CREADOR: Agregar nombres y generar enlace -->
+    <section id="creator-section" class="panel">
+      <h2>1. Agregar participantes</h2>
+      <form id="add-name-form" class="row-form">
+        <input
+          id="name-input"
+          type="text"
+          placeholder="Ej. Ana, Luis, Sofía..."
+          maxlength="40"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-secondary">Agregar</button>
+      </form>
+
+      <ul id="participants-list" class="chips"></ul>
+
+      <div class="actions">
+        <button id="generate-link-btn" type="button" class="btn-primary" disabled>
+          Generar enlace del sorteo
+        </button>
+      </div>
+
+      <div id="share-box" class="share-box hidden">
+        <label for="share-link-input">Enlace con los participantes agregados:</label>
+        <div class="row-form">
+          <input id="share-link-input" type="text" readonly />
+          <button id="copy-link-btn" type="button" class="btn-secondary">Copiar</button>
+        </div>
+        <p class="hint">
+          Comparte este enlace. Al abrirlo, cada amigo verá el grupo y podrá consultar su resultado.
+        </p>
+      </div>
+    </section>
+
+    <!-- MODO SORTEO: Cuando se abre el enlace con los nombres -->
+    <section id="draw-section" class="panel hidden">
+      <div class="draw-header">
+        <h2>2. Consultar tu amigo secreto</h2>
+        <button id="reset-creator-btn" type="button" class="btn-ghost">Crear otro grupo</button>
+      </div>
+
+      <p class="hint">
+        Participantes en este enlace: <strong id="group-count">0</strong>
+      </p>
+      <ul id="draw-participants-chips" class="chips"></ul>
+
+      <form id="pick-form" class="stack-form">
+        <label for="who-select">¿Quién eres?</label>
+        <select id="who-select" required>
+          <option value="">Selecciona tu nombre...</option>
+        </select>
+        <button id="reveal-btn" type="submit" class="btn-primary">
+          Sortear / Ver qué me tocó
+        </button>
+      </form>
+
+      <div id="reveal-box" class="reveal-box hidden" aria-live="polite"></div>
+
+      <div class="remaining-box">
+        <span>Nombres aún sin asignar en el pozo:</span>
+        <strong id="remaining-count">0</strong>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
