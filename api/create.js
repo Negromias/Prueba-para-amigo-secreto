@@ -1,9 +1,5 @@
 import crypto from "node:crypto";
 
-// Almacén en memoria del proceso (para persistencia total, reemplaza esto por DB/KV)
-const drawsStore = globalThis.__SECRET_SANTA_DRAWS__ || new Map();
-globalThis.__SECRET_SANTA_DRAWS__ = drawsStore;
-
 function generarRepartoValido(names) {
   let targets = [];
   let valid = false;
@@ -56,26 +52,39 @@ export default function handler(req, res) {
   }
 
   const cleanNames = participants.map((n) => String(n).trim()).filter(Boolean);
+  const uniqueNames = [];
+  for (const name of cleanNames) {
+    if (!uniqueNames.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
+      uniqueNames.push(name);
+    }
+  }
+
+  if (uniqueNames.length < 2) {
+    return res.status(400).json({ error: "Se requieren al menos 2 participantes únicos." });
+  }
+
   const drawId = crypto.randomBytes(4).toString("hex");
-  const pairs = generarRepartoValido(cleanNames);
+  const pairs = generarRepartoValido(uniqueNames);
   const pins = {};
   const entries = {};
 
-  for (const person of cleanNames) {
+  for (const person of uniqueNames) {
     const pin = generatePin();
     pins[person] = pin;
     entries[person] = encryptTargetForPerson(drawId, person, pin, pairs[person]);
   }
 
-  drawsStore.set(drawId, {
+  // Devolvemos el vault completo cifrado para incrustarlo en la URL
+  const vault = {
     id: drawId,
-    participants: cleanNames,
+    participants: uniqueNames,
     entries
-  });
+  };
 
   return res.status(200).json({
     drawId,
-    participants: cleanNames,
-    pins
+    participants: uniqueNames,
+    pins,
+    vault
   });
 }
