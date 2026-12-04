@@ -18,10 +18,34 @@ const revealBox = document.querySelector("#reveal-box");
 const remainingBox = document.querySelector(".remaining-box");
 
 let draftNames = [];
-let activeDrawId = null;
+let activeVault = null;
 
 if (remainingBox) {
   remainingBox.classList.add("hidden");
+}
+
+function encodeVaultToUrl(vaultObj) {
+  const json = JSON.stringify(vaultObj);
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeVaultFromUrl(encoded) {
+  try {
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
 }
 
 // --- MODO CREADOR ---
@@ -73,7 +97,7 @@ generateLinkBtn.addEventListener("click", async () => {
   generateLinkBtn.textContent = "Generando en servidor...";
 
   try {
-    const res = await fetch("/api/create.js", {
+    const res = await fetch("/api/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ participants: draftNames })
@@ -84,9 +108,10 @@ generateLinkBtn.addEventListener("click", async () => {
       throw new Error(data.error || "No se pudo crear el sorteo.");
     }
 
+    const encodedVault = encodeVaultToUrl(data.vault);
     const url = new URL(window.location.href);
-    url.searchParams.set("sorteo", data.drawId);
-    url.searchParams.set("amigos", data.participants.join(","));
+    url.search = "";
+    url.searchParams.set("d", encodedVault);
 
     shareLinkInput.value = url.toString();
     shareBox.classList.remove("hidden");
@@ -178,24 +203,19 @@ function ensurePinInputExists() {
   pickForm.insertBefore(input, submitBtn);
 }
 
-function initDrawMode(drawId, urlNamesParam) {
-  activeDrawId = drawId;
+function initDrawMode(vault) {
+  activeVault = vault;
   creatorSection.classList.add("hidden");
   drawSection.classList.remove("hidden");
   ensurePinInputExists();
 
-  const parsedNames = (urlNamesParam || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (parsedNames.length < 2) {
-    showRevealMessage("No se encontró un grupo válido en este enlace.", true);
+  if (!vault || !Array.isArray(vault.participants) || vault.participants.length < 2) {
+    showRevealMessage("El enlace del sorteo está incompleto o dañado.", true);
     pickForm.classList.add("hidden");
     return;
   }
 
-  renderDrawView(parsedNames);
+  renderDrawView(vault.participants);
 }
 
 function renderDrawView(participants) {
@@ -220,7 +240,7 @@ function renderDrawView(participants) {
 
 pickForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!activeDrawId) return;
+  if (!activeVault) return;
 
   const selectedPerson = whoSelect.value;
   const pinInput = document.querySelector("#pin-input");
@@ -238,11 +258,11 @@ pickForm.addEventListener("submit", async (e) => {
   }
 
   try {
-    const res = await fetch("/api/reveal.js", {
+    const res = await fetch("/api/reveal", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        drawId: activeDrawId,
+        vault: activeVault,
         person: selectedPerson,
         pin
       })
@@ -271,8 +291,7 @@ pickForm.addEventListener("submit", async (e) => {
 
 resetCreatorBtn.addEventListener("click", () => {
   const cleanUrl = new URL(window.location.href);
-  cleanUrl.searchParams.delete("sorteo");
-  cleanUrl.searchParams.delete("amigos");
+  cleanUrl.search = "";
   window.location.href = cleanUrl.toString();
 });
 
@@ -292,11 +311,11 @@ function escapeHtml(str) {
 
 (function bootstrap() {
   const params = new URLSearchParams(window.location.search);
-  const drawId = params.get("sorteo");
-  const urlNames = params.get("amigos");
+  const encodedVault = params.get("d");
 
-  if (drawId) {
-    initDrawMode(drawId, urlNames);
+  if (encodedVault) {
+    const vault = decodeVaultFromUrl(encodedVault);
+    initDrawMode(vault);
   } else {
     renderDraftList();
   }
